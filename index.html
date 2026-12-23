@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Guardar ubicación</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0d2a6b;color:#fff;font:18px/1.45 system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}main{width:100%;max-width:420px;text-align:center}h1{font-size:26px;line-height:1.2;margin:0 0 10px}p{margin:0 0 18px}button{display:block;width:100%;min-height:56px;border:0;border-radius:14px;font:700 18px system-ui,sans-serif;margin:0 0 12px;background:#fff;color:#0d2a6b}button.s{background:transparent;color:#fff;border:2px solid #fff}[hidden]{display:none!important}</style></head>
+<body><main><h1 id="t" role="status">Buscando tu ubicación…</h1><p id="m">Si el celular pide permiso, toca Permitir.</p>
+<button id="go" hidden>Guardar en la app</button><button id="cp" class="s" hidden>Copiar la ubicación</button><button id="re" class="s" hidden>Intentar otra vez</button></main>
+<script>
+// La ubicación no se guarda aquí: solo se le pasa a la app de Macrobolsas.
+var APP='https://claude.ai/artifact/1U2UhGBB1EngHdE4CSKUK1',$=function(i){return document.getElementById(i)},best=null,w=null,tm=null,fin=false;
+var id=(location.hash.slice(1).match(/^[A-Za-z0-9_]{1,60}$/)||[''])[0];
+function say(t,m){$('t').textContent=t;$('m').textContent=m}
+function show(go,cp,re){$('go').hidden=!go||!id;$('cp').hidden=!cp;$('re').hidden=!re}
+function link(){return APP+'#ubi-'+Math.round((best.latitude+90)*1e6)+'-'+Math.round((best.longitude+180)*1e6)+'-'+Math.round(best.accuracy)+'-'+id.replace(/_/g,'-')}
+function end(){if(fin)return;fin=true;clearTimeout(tm);navigator.geolocation.clearWatch(w);
+ if(!best){say('No se encontró la ubicación','Prende la ubicación del celular, acércate a la puerta e intenta otra vez.');show(0,0,1);return}
+ var a=Math.round(best.accuracy);
+ if(a>80){say('Ubicación poco exacta','Puede fallar por unos '+a+' metros. Sal un momento a la puerta e intenta otra vez, o guárdala así.');show(1,1,1);return}
+ say('Ubicación lista','Margen de unos '+a+' metros.'+(id?'':' Cópiala y pégala en la app.'));show(1,1,1);
+ if(id)location.href=link()}
+function start(){best=null;fin=false;show(0,0,0);say('Buscando tu ubicación…','Si el celular pide permiso, toca Permitir.');
+ if(!navigator.geolocation){say('Este navegador no da la ubicación','Abre el enlace en Chrome.');return}
+ w=navigator.geolocation.watchPosition(function(p){if(!tm2){tm2=1;clearTimeout(tm);tm=setTimeout(end,10000)}if(!best||p.coords.accuracy<best.accuracy)best=p.coords;if(best.accuracy<=20)end()},
+ function(e){if(e.code==1){fin=true;clearTimeout(tm);say('Falta el permiso de ubicación','Toca el candado junto a la dirección, entra a Permisos, permite Ubicación e intenta otra vez.');show(0,0,1)}else if(e.code==2)end()},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+ tm2=0;tm=setTimeout(end,40000)}
+var tm2=0;
+$('go').onclick=function(){location.href=link()};$('re').onclick=start;
+$('cp').onclick=function(){var s=best.latitude.toFixed(6)+', '+best.longitude.toFixed(6);navigator.clipboard.writeText(s).then(function(){say('Copiada','Vuelve a la app y pégala en la casilla del cliente.')},function(){say(s,'No se pudo copiar sola. Mantén el dedo sobre los números y cópialos.')})};
+start();
+</script></body></html>
